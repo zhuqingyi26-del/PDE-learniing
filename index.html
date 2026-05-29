@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 小苔的记忆卡片</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f7f7f8;
+    --text: #2d2640;
+    --text-secondary: #7b7394;
+    --text-light: #a9a4bc;
+    --accent: #9b7af5;
+    --accent-soft: rgba(155, 122, 245, 0.10);
+    --accent-border: rgba(155, 122, 245, 0.18);
+    --glass: rgba(255, 255, 255, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.7);
+    --card-border: rgba(230, 226, 240, 0.7);
+    --card-shadow: 0 2px 12px rgba(120, 100, 180, 0.06);
+    --card-shadow-hover: 0 8px 28px rgba(120, 100, 180, 0.12);
+    --code-bg: #f3f0fa;
+    --pink: #f0a8d0;
+    --peach: #f5c89a;
+    --mint: #9be8d8;
+    --sky: #a8d8f0;
+    --lavender: #c4b5f7;
+    --radius: 18px;
+    --card-height: 280px;
+  }
+
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* === 顶部容器：标题居中 + 排序按钮右上角 === */
+  .top-bar {
+    position: relative;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 36px 32px 0;
+  }
+  .header {
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .header h1 span {
+    background: linear-gradient(135deg, var(--accent), #c4a0f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  /* 排序按钮 — 固定右上角 */
+  .sort-group {
+    position: absolute;
+    top: 36px;
+    right: 32px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-btn {
+    padding: 5px 12px;
+    border-radius: 14px;
+    border: 1.5px solid var(--card-border);
+    background: white;
+    color: var(--text-light);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .mode-btn:hover { color: var(--text-secondary); border-color: var(--accent-border); }
+  .mode-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  /* === 搜索（居中） === */
+  .search-row {
+    display: flex;
+    justify-content: center;
+    padding: 18px 32px 6px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .search-inner {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: var(--text-light);
+    pointer-events: none;
+  }
+  .search-box {
+    width: 100%;
+    padding: 9px 16px 9px 38px;
+    border-radius: 22px;
+    border: 1.5px solid var(--card-border);
+    background: white;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .search-box::placeholder { color: var(--text-light); }
+  .search-box:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(155, 122, 245, 0.1);
+  }
+
+  /* === 分类 + 统计（居中） === */
+  .categories-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 32px 20px;
+    max-width: 1000px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+  .cat-btn {
+    padding: 7px 20px;
+    border-radius: 22px;
+    border: 1.5px solid var(--card-border);
+    background: white;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+    user-select: none;
+  }
+  .cat-btn:hover {
+    border-color: var(--accent-border);
+    color: var(--text);
+  }
+  .cat-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: 0 3px 14px rgba(155, 122, 245, 0.25);
+  }
+  .stats {
+    color: var(--text-light);
+    font-size: 13px;
+    margin-left: 4px;
+  }
+
+  /* === 卡片网格 === */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 220px;
+    gap: 22px;
+    padding: 0 32px 60px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 580px) {
+    .grid { grid-template-columns: 1fr; padding: 0 16px 48px; }
+    .top-bar { padding: 24px 16px 0; }
+    .sort-group { position: static; justify-content: center; margin-top: 10px; }
+    .header h1 { font-size: 22px; }
+    .search-row, .categories-row { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* === 卡片 === */
+  .card-wrapper {
+    perspective: 1200px;
+    height: 220px;
+    min-height: 220px;
+    max-height: 220px;
+    animation: cardIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card {
+    width: 100%;
+    height: 220px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 220px;
+    backface-visibility: hidden;
+    border-radius: var(--radius);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 正面 — 弥散光晕 */
+  .card-front {
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid var(--glass-border);
+    box-shadow: var(--card-shadow);
+    transition: box-shadow 0.3s, border-color 0.3s;
+    position: relative;
+  }
+  .card-front::before {
+    content: '';
+    position: absolute;
+    top: -30%; right: -30%;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.4;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .card-wrapper:nth-child(6n+1) .card-front::before { background: linear-gradient(135deg, var(--lavender), var(--pink)); }
+  .card-wrapper:nth-child(6n+2) .card-front::before { background: linear-gradient(135deg, var(--peach), var(--pink)); }
+  .card-wrapper:nth-child(6n+3) .card-front::before { background: linear-gradient(135deg, var(--mint), var(--sky)); }
+  .card-wrapper:nth-child(6n+4) .card-front::before { background: linear-gradient(135deg, var(--sky), var(--lavender)); }
+  .card-wrapper:nth-child(6n+5) .card-front::before { background: linear-gradient(135deg, var(--pink), var(--peach)); }
+  .card-wrapper:nth-child(6n+6) .card-front::before { background: linear-gradient(135deg, var(--mint), var(--lavender)); }
+  .card-wrapper:hover .card-front {
+    box-shadow: var(--card-shadow-hover);
+    border-color: var(--accent-border);
+  }
+  .card-front .tag {
+    position: relative; z-index: 1;
+    font-size: 12px; font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 11px;
+    border-radius: 8px;
+    align-self: flex-start;
+    margin-bottom: 20px;
+  }
+  .card-front .question {
+    position: relative; z-index: 1;
+    font-size: 17px; font-weight: 600;
+    color: var(--text);
+    line-height: 1.7;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .card-front .hint {
+    position: relative; z-index: 1;
+    font-size: 12px;
+    color: var(--text-light);
+    text-align: right;
+  }
+
+  /* 背面 — 同高 */
+  .card-back {
+    background: white;
+    border: 1.5px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+    transform: rotateY(180deg);
+  }
+  .card-back .back-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .card-back .back-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .expand-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: white;
+    color: var(--text-light);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .expand-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+  .card-back .answer {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.85;
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d8d4e8 transparent;
+  }
+  .card-back .answer::-webkit-scrollbar { width: 4px; }
+  .card-back .answer::-webkit-scrollbar-track { background: transparent; }
+  .card-back .answer::-webkit-scrollbar-thumb { background: #d8d4e8; border-radius: 4px; }
+  .card-back .answer code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 12px;
+    color: #7c5bf5;
+  }
+  .card-back .answer pre {
+    background: var(--code-bg);
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin: 8px 0;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .card-back .answer pre code { background: none; padding: 0; color: var(--accent); }
+  .card-back .answer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .card-back .answer a:hover { text-decoration: underline; }
+  .card-back .back-hint {
+    font-size: 11px;
+    color: var(--text-light);
+    text-align: right;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  /* === 弹窗 === */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.25);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    padding: 32px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: white;
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 16px 64px rgba(0,0,0,0.12);
+    position: relative;
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    background: white;
+    color: var(--text-secondary);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: #f5f3fa; color: var(--text); }
+  .modal-tag {
+    font-size: 12px; font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 11px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+  .modal-question {
+    font-size: 18px; font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    padding-right: 40px;
+    line-height: 1.5;
+  }
+  .modal-body {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 2;
+  }
+  .modal-body code {
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 13px;
+    color: #7c5bf5;
+  }
+  .modal-body pre {
+    background: var(--code-bg);
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin: 10px 0;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .modal-body pre code { background: none; padding: 0; color: var(--accent); }
+  .modal-body a { color: var(--accent); text-decoration: none; font-weight: 500; }
+  .modal-body a:hover { text-decoration: underline; }
+  .modal-date {
+    font-size: 12px;
+    color: var(--text-light);
+    text-align: right;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #f0eef5;
+  }
+
+  /* === 空状态 === */
+  .empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-secondary);
+    grid-column: 1 / -1;
+  }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty .sub { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="header">
+    <h1>🧠 小苔的<span>记忆卡片</span></h1>
+    <p>点击卡片翻转查看答案</p>
+  </div>
+  <div class="sort-group">
+    <button class="mode-btn active" data-sort="random" onclick="setSort('random')">🎲 随机</button>
+    <button class="mode-btn" data-sort="date" onclick="setSort('date')">📅 最新</button>
+  </div>
+</div>
+
+<div class="search-row">
+  <div class="search-inner">
+    <span class="search-icon">🔍</span>
+    <input class="search-box" id="searchBox" type="text" placeholder="搜索卡片..." oninput="onSearch()">
+  </div>
+</div>
+
+<div class="categories-row">
+  <div id="categories" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"></div>
+  <span class="stats" id="stats"></span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <span class="modal-tag" id="modalTag"></span>
+    <div class="modal-question" id="modalQuestion"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-date" id="modalDate"></div>
+  </div>
+</div>
+
+<script>
+const allCards = [
+  {
+    category: "Git",
+    question: "如何把沙箱 workspace 同步到本地电脑？",
+    answer: `<strong>前提</strong>：本地已配好美团 Code SSH Key<br><br><strong>首次 clone：</strong><pre><code>git clone git@git.sankuai.com:~zhuqingyi02/openclaw-workspace.git</code></pre><strong>日常同步：</strong><pre><code>git pull                    # 拉取最新
+git add -A && git commit -m "更新" && git push  # 推送</code></pre>`,
+    date: "2026-03-13"
+  },
+  {
+    category: "Git",
+    question: "Mac 终端怎么用 Finder 打开文件夹？",
+    answer: `<pre><code>open ~/openclaw-workspace</code></pre>可以替换为任意路径，比如 <code>open .</code> 打开当前目录。`,
+    date: "2026-03-13"
+  },
+  {
+    category: "Git",
+    question: "新电脑怎么配置 SSH 连接美团 Code？",
+    answer: `<strong>三步走：</strong><br><br>1️⃣ 生成密钥<pre><code>ssh-keygen -t ed25519 -C "zhuqingyi02@meituan.com" \\
+  -f ~/.ssh/id_ed25519_meituan -N ""</code></pre>2️⃣ 配置 SSH config<pre><code>cat >> ~/.ssh/config << 'EOF'
+
+Host git.sankuai.com
+    HostName git.sankuai.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_meituan
+    IdentitiesOnly yes
+EOF</code></pre>3️⃣ 添加公钥到 <a href="https://dev.sankuai.com/code/home" target="_blank">美团 Code</a> → 右上角 SSH Key<pre><code>cat ~/.ssh/id_ed25519_meituan.pub</code></pre>`,
+    date: "2026-03-13"
+  },
+  {
+    category: "AI 认知",
+    question: "AI 时代，什么决定了一个人的职业价值？",
+    answer: `<strong>与岗位无关，与「想法」有关。</strong><br><br>• <strong>产品</strong>：研究"需求是什么""能做好什么"——想法的制定者，短期难被替代<br>• <strong>工程</strong>：执行"我该做什么"——执行者角色，更容易被 AI 替代<br><br>📌 个人策略：尽快学会和 AI 协作，放大自己的「想法」价值`,
+    date: "2026-03-13"
+  },
+  {
+    category: "AI 认知",
+    question: "人类记忆和大模型记忆的本质区别是什么？",
+    answer: `大模型的优势是<strong>存储和检索</strong>——是硬盘，不是智慧。<br><br>人类遗忘 99% 的细节，但留下的 1% 变成了<strong>直觉、品味、判断力</strong>。<br><br>人与人的差异不在于记住了什么，而在于遗忘之后<strong>剩下了什么</strong>。`,
+    date: "2026-03-13"
+  }
+];
+
+let currentCategory = "全部";
+let currentSort = "random";
+let searchQuery = "";
+
+function renderCategories() {
+  const cats = ["全部", ...new Set(allCards.map(c => c.category))];
+  document.getElementById("categories").innerHTML =
+    cats.map(c => `<button class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`).join("");
+}
+
+function getFilteredCards() {
+  let cards = currentCategory === "全部" ? [...allCards] : allCards.filter(c => c.category === currentCategory);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    cards = cards.filter(c => c.question.toLowerCase().includes(q) || c.answer.toLowerCase().includes(q) || c.category.toLowerCase().includes(q));
+  }
+  if (currentSort === "random") {
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+  } else {
+    cards.sort((a, b) => b.date.localeCompare(a.date));
+  }
+  return cards;
+}
+
+function renderCards() {
+  const cards = getFilteredCards();
+  renderCategories();
+  document.getElementById("stats").textContent = `共 ${cards.length} 张`;
+
+  if (cards.length === 0) {
+    document.getElementById("grid").innerHTML = `<div class="empty"><div class="icon">📭</div>没有找到相关卡片<div class="sub">换个关键词试试</div></div>`;
+    return;
+  }
+
+  document.getElementById("grid").innerHTML = cards.map((card, i) => `
+    <div class="card-wrapper" style="animation-delay: ${i * 0.06}s">
+      <div class="card" onclick="this.classList.toggle('flipped')">
+        <div class="card-face card-front">
+          <span class="tag">${card.category}</span>
+          <div class="question">${card.question}</div>
+          <div class="hint">点击翻转 →</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="back-header">
+            <span class="back-title">${card.category}</span>
+            <button class="expand-btn" onclick="event.stopPropagation();openModal(${i})" title="放大查看">⤢</button>
+          </div>
+          <div class="answer">${card.answer}</div>
+          <div class="back-hint">${card.date} · 点击翻回</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openModal(idx) {
+  const cards = getFilteredCards();
+  const card = cards[idx];
+  if (!card) return;
+  document.getElementById("modalTag").textContent = card.category;
+  document.getElementById("modalQuestion").textContent = card.question;
+  document.getElementById("modalBody").innerHTML = card.answer;
+  document.getElementById("modalDate").textContent = card.date;
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal() { document.getElementById("modal").classList.remove("show"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+function setCategory(cat) { currentCategory = cat; renderCards(); }
+function setSort(sort) {
+  currentSort = sort;
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.sort === sort));
+  renderCards();
+}
+function onSearch() { searchQuery = document.getElementById("searchBox").value.trim(); renderCards(); }
+
+renderCards();
+</script>
+</body>
+</html>
